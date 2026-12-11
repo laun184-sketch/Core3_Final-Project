@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brushstrokes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://use.typekit.net/uui4hjj.css">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================================
+       COLORS — change these to restyle the whole page
+       ============================================================ */
+    body.morning {
+      --line: rgba(255, 255, 255, 0.75);
+      --wedge: rgba(255, 255, 255, 0.05);
+      --wedge-hover: rgba(255, 255, 255, 0.16);
+      --open: #eef0f3;            /* the open wedge (like the white shape) */
+      --open-text: #1c2433;
+      --text: #ffffff;
+    }
+    body.night {
+      --line: rgba(255, 255, 255, 0.6);
+      --wedge: rgba(255, 255, 255, 0.03);
+      --wedge-hover: rgba(255, 255, 255, 0.12);
+      --open: #e6e9f0;
+      --open-text: #111a2c;
+      --text: #f2f4fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+  font-family: "Instrument Serif", serif;
+  font-style: normal;
+        color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+      padding: 4.5rem 16px 2rem;
+      overflow: hidden;
+    }
+
+    /* ---------- Background videos (one per time frame) ---------- */
+    .bg-videos {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: #000;         /* shows only while a video is loading or missing */
+    }
+    .bg-videos video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;        /* fills the screen, crops the edges if needed */
+      opacity: 0;
+      transition: opacity 0.6s ease;   /* crossfade speed between videos */
+    }
+    .bg-videos video.active { opacity: 1; }
+
+    /* ---------- Morning / Night toggle (top right) ---------- */
+    .corner-buttons {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 10;
+    }
+    .info-btn svg { stroke-width: 1.5; }
+    .info-btn svg .dot { fill: currentColor; stroke: none; }
+
+    .mode-toggle {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(6px);
+      color: var(--text);
+      cursor: pointer;
+      z-index: 10;
+      transition: background 0.3s, transform 0.3s;
+    }
+    .mode-toggle:hover { background: rgba(255, 255, 255, 0.18); }
+    .mode-toggle:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+    .mode-toggle svg {
+      grid-area: 1 / 1;
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: opacity 0.4s, transform 0.5s;
+    }
+    /* Morning → show the moon (tap to go to night). Night → show the sun. */
+    body.morning .icon-sun,
+    body.night .icon-moon { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+    body.morning .icon-moon,
+    body.night .icon-sun { opacity: 1; transform: none; }
+
+    /* ---------- About pop-up ---------- */
+    .about-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(10, 20, 45, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s, visibility 0.35s;
+    }
+    .about-overlay.show { opacity: 1; visibility: visible; }
+
+    .about-card {
+      position: relative;
+      width: min(560px, 100%);
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 2.4rem 2.2rem 2rem;
+      border-radius: 28px;
+      background: var(--open);
+      color: var(--open-text);
+      box-shadow: 0 0 40px rgba(255, 255, 255, 0.35), 0 20px 60px rgba(0, 15, 45, 0.35);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.35s;
+    }
+    .about-overlay.show .about-card { transform: none; }
+
+    .about-card h2 {
+    font-family: "chikoria", sans-serif;
+      font-weight: 400;
+      font-size: clamp(2rem, 6vmin, 2.8rem);
+      line-height: 1.05;
+      margin-bottom: 1rem;
+    }
+    .about-card p {
+      font-size: 1.15rem;
+      line-height: 1.45;
+      margin-bottom: 0.9rem;
+    }
+    .about-card .credit {
+      font-style: italic;
+      opacity: 0.7;
+      font-size: 1rem;
+      margin-top: 1.4rem;
+      margin-bottom: 0;
+    }
+
+    .about-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .about-close:hover, .about-close:focus-visible { opacity: 1; }
+    .about-close svg {
+      width: 14px; height: 14px;
+      stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; fill: none;
+    }
+
+    /* ---------- The oval clock ---------- */
+    .stage {
+      position: relative;
+      width: min(94vw, 1200px);
+      height: min(76vh, 760px);   /* wide screens → landscape oval, phones → tall oval */
+    }
+    .stage svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .wedge path {
+      fill: var(--wedge);
+      stroke: var(--line);
+      stroke-width: 0.75;
+      transition: fill 0.35s;
+      cursor: not-allowed;
+    }
+    .wedge { outline: none; }
+    .wedge:hover path,
+    .wedge:focus-visible path { fill: var(--wedge-hover); }
+    .wedge:focus-visible path { stroke-width: 2; }
+
+    .wedge.open path {
+      fill: var(--open);
+      cursor: pointer;
+      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.45));
+    }
+    .wedge.no-click path,
+    .wedge.no-click.open path { cursor: default; }
+
+    .wedge text {
+      fill: var(--text);
+  font-family: "Instrument Serif", serif;
+  font-style: normal;      font-weight: 500;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s;
+    }
+    .wedge:hover text,
+    .wedge:focus text {
+    opacity: 0.85;
+    }
+
+    .wedge text:not(.status) {
+  font-family: "chikoria", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+    
+    .wedge.open text { fill: var(--open-text); opacity: 1; }
+    .wedge .status { font-weight: 400; letter-spacing: 0.08em; }
+
+    /* Clock numbers — for reading only, not clickable */
+    .numeral {
+      fill: var(--text);
+    font-family: "chikoria", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+    .numeral.on-open { fill: var(--open-text); }
+
+    .num {
+      fill: var(--text);
+    font-family: "chikoria", sans-serif;
+      opacity: 0.8;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .rim {
+      fill: none;
+      stroke: var(--line);
+      stroke-width: 1;
+      filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.5));
+    }
+
+    /* Hands: a soft dark line under a glowing white one,
+       so they read on both the blue and the white wedge */
+    .hand-shadow { stroke: rgba(10, 25, 60, 0.45); stroke-linecap: round; }
+    .hand { stroke: #fff; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(255,255,255,0.9)); }
+    .pin { fill: #fff; }
+
+    /* Title sitting in the middle of the oval */
+    .title {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    font-family: "Instrument Serif", serif;
+    font-style: normal;
+      font-size: clamp(2.2rem, 7vmin, 4.8rem);
+      color: #fff;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.8), 0 0 2px rgba(0, 20, 60, 0.4);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .message {
+      min-height: 1.5em;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+      text-align: center;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+      transition: opacity 0.4s;
+    }
+
+    @media (max-width: 600px) {
+      .stage { height: min(70vh, 760px); }
+      .mode-toggle { width: 40px; height: 40px; }
+      .mode-toggle svg { width: 19px; height: 19px; }
+    }
+  </style>
+</head>
+<body class="morning">
+
+  <!-- BACKGROUND VIDEOS — filled in from the "video" paths in FRAMES below -->
+  <div class="bg-videos" id="bgVideos" aria-hidden="true"></div>
+
+  <div class="corner-buttons">
+  <button class="mode-toggle info-btn" id="infoBtn" aria-label="About this project" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle class="dot" cx="12" cy="7.2" r="1.15"/>
+      <path d="M10.5 10.5H12v7M10 17.5h4"/>
+    </svg>
+  </button>
+  <button class="mode-toggle" id="modeBtn" aria-label="Switch to night">
+    <!-- Sun: shown at night -->
+    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.2"/>
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
+    </svg>
+    <!-- Moon: shown in the morning -->
+    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>
+    </svg>
+  </button>
+  </div>
+
+  <!-- ============================================================
+       ABOUT POP-UP — edit the heading and paragraphs below
+       ============================================================ -->
+  <div class="about-overlay" id="about" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" aria-hidden="true">
+    <div class="about-card">
+      <button class="about-close" id="aboutClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <h2 id="aboutTitle">About Brushstrokes</h2>
+      <p>This project began with thoughts about routines. I wanted to understand the small, repeated acts parents perform every day without explanation. None of them seem important in the moment. Their meaning arrives later, sometimes years later, and sometimes only after the person who started them is gone.</p>
+      <p>Each slice of the clock holds one person's daily ritual. A slice opens only during its hours, so the stories follow the shape of a real day.</p>
+
+      <p class="credit">Made by Natalie Lau, 2026</p>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <svg id="clock" aria-label="Clock of daily rituals"></svg>
+    <div class="title"></div>
+  </div>
+
+  <p class="message" id="message" aria-live="polite"></p>
+
+  <script>
+    /* ============================================================
+       THE 7 TIME FRAMES
+       hours use the 24-hour clock (0 = midnight hour, 13 = 1 p.m.)
+       "page" is where the open wedge leads — rename to match your files
+       "video" is the looping background for that time frame — put the
+       files in a "videos" folder next to this page (MP4 works everywhere)
+       ============================================================ */
+    const FRAMES = [
+      { label: "Routine Unavaliable",       subtitle: "No stories at this time",    hours: [1, 2, 3, 4],          page: "rituals/1-4am.html",     video: "videos/1-4am.mov", noClick: true },
+      { label: "Masala Chai & Memory",       subtitle: "Sweta Vikram",    hours: [5, 6],                page: "rituals/5-6am.html",     video: "videos/5-6am.mov" },
+      { label: "Born in Time",       subtitle: "Ira Wells",    hours: [7, 8, 9],             page: "rituals/7-9am.html",     video: "videos/7-9am.mov" },
+      { label: "Napkin Notes",   subtitle: "Ashley Monfort",    hours: [10, 11, 12, 13, 14],  page: "rituals/10am-2pm.html",  video: "videos/10am-2pm.mov" },
+      { label: "Kumon's Origin",       subtitle: "Kumon Website",    hours: [15, 16, 17],          page: "rituals/3-5pm.html",     video: "videos/3-5pm.mov" },
+      { label: "Waraa Eynab",       subtitle: "Jasmin Attia",    hours: [18, 19, 20, 21],      page: "rituals/6-9pm.html",     video: "videos/6-9pm.mov" },
+      { label: "Reading Aloud",  subtitle: "Marci Elyse Williams",    hours: [22, 23, 0],           page: "rituals/10pm-12am.html", video: "videos/10pm-12am.mov" },
+    ];
+
+    /* ============================================================
+       CUSTOM HANDS
+       Put your PNGs in a "hands" folder next to this file.
+       Draw each hand pointing STRAIGHT UP, on a transparent background.
+         width: how thick the hand is (share of the clock's size)
+         pivot: where the center pin sits, measured up from the bottom
+                of the image (0 = very bottom, 0.2 = a fifth of the way up)
+       If an image is missing, that hand falls back to a plain line.
+       ============================================================ */
+    const HAND_IMAGES = {
+      hour:   { src: "hands/hour.png",   width: 0.04,  pivot: 0.0 },
+      minute: { src: "hands/minute.png", width: 0.03,  pivot: 0.1 },
+      second: { src: "hands/second.png", width: 0.015, pivot: 0.1 },
+    };
+    // true  = hands stretch to reach the oval (longer toward the wide sides)
+    // false = hands keep your image's own proportions and length
+    const STRETCH_HANDS = false;
+
+    // Morning = 1 a.m. through the 12 p.m. hour. Night = 1 p.m. through the 12 a.m. hour.
+    const MODE_HOURS = {
+      morning: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      night:   [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0],
+    };
+    const modeOf = h => (h >= 1 && h <= 12 ? "morning" : "night");
+
+    /* ---------- Helpers ---------- */
+    const svg = document.getElementById("clock");
+    const stage = document.getElementById("stage");
+    const message = document.getElementById("message");
+    const NS = "http://www.w3.org/2000/svg";
+
+    let mode = modeOf(new Date().getHours());
+    let userPickedMode = false;
+    let size = { w: 0, h: 0 };
+    let pad = 0;   // space left outside the oval for the numbers
+
+    // Position on the 12-hour dial (1–12) for a 24-hour hour
+    const dialPos = h => (h === 0 ? 12 : ((h - 1) % 12) + 1);
+
+    // A point on the oval. "units" are clock hours (0 = top, 3 = right),
+    // "f" is how far out from the center (1 = on the rim).
+    // "extra" pushes the point that many pixels beyond f (used for the numbers).
+    function point(units, f, extra = 0) {
+      const a = (units / 12) * Math.PI * 2;
+      const cx = size.w / 2, cy = size.h / 2;
+      const rx = cx - pad, ry = cy - pad;
+      return [cx + (rx * f + extra) * Math.sin(a), cy - (ry * f + extra) * Math.cos(a)];
+    }
+
+    function hourLabel(h) {
+      const n = h % 12 === 0 ? 12 : h % 12;
+      return n + (h < 12 ? " AM" : " PM");
+    }
+
+    function el(tag, attrs = {}, parent = svg) {
+      const node = document.createElementNS(NS, tag);
+      for (const k in attrs) node.setAttribute(k, attrs[k]);
+      parent.appendChild(node);
+      return node;
+    }
+
+    /* ---------- Background videos ---------- */
+    // One <video> per frame, stacked; only the visible one plays.
+    const bgBox = document.getElementById("bgVideos");
+    const videos = new Map();
+    FRAMES.forEach(frame => {
+      if (!frame.video) return;
+      const v = document.createElement("video");
+      v.src = frame.video;
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      v.setAttribute("muted", "");
+      v.setAttribute("playsinline", "");
+      bgBox.appendChild(v);
+      videos.set(frame, v);
+    });
+
+    let shownFrame = null;
+    const currentFrame = () => FRAMES.find(f => f.hours.includes(new Date().getHours()));
+
+    function showVideo(frame) {
+      if (!frame || frame === shownFrame || !videos.has(frame)) return;
+      const next = videos.get(frame);
+      const prev = shownFrame && videos.get(shownFrame);
+      shownFrame = frame;
+      next.play().catch(() => {});
+      next.classList.add("active");
+      if (prev) {
+        prev.classList.remove("active");
+        setTimeout(() => { if (!prev.classList.contains("active")) prev.pause(); }, 700);
+      }
+    }
+    // Back to the video for the time slot that's open right now
+    const showDefaultVideo = () => showVideo(currentFrame());
+
+    /* ---------- Draw the clock ---------- */
+    let hands = {};
+
+    // Load the hand images; each one stores its height ÷ width once loaded
+    const handImg = {};
+    Object.entries(HAND_IMAGES).forEach(([key, cfg]) => {
+      const img = new Image();
+      img.onload = () => { handImg[key] = img.naturalHeight / img.naturalWidth; if (size.w) draw(); };
+      img.src = cfg.src;
+    });
+
+    function draw() {
+      const rect = stage.getBoundingClientRect();
+      size = { w: rect.width, h: rect.height };
+      svg.setAttribute("viewBox", `0 0 ${size.w} ${size.h}`);
+      svg.innerHTML = "";
+      pad = Math.max(34, Math.min(size.w, size.h) * 0.1);
+
+      const currentHour = new Date().getHours();
+      const labelSize = Math.max(11, Math.min(size.w, size.h) * 0.028);
+      const openRanges = [];   // remembers where the white wedge is
+
+      FRAMES.forEach(frame => {
+        // Only the part of this frame that falls in the current mode
+        const hrs = frame.hours.filter(h => MODE_HOURS[mode].includes(h));
+        if (!hrs.length) return;
+
+        const start = dialPos(hrs[0]) % 12;          // 12 o'clock → 0
+        const end = start + hrs.length;               // one unit per hour
+        const isOpen = frame.hours.includes(currentHour);
+        if (isOpen) openRanges.push([start, end]);
+
+        // Wedge = center → curved edge along the rim → center
+        let d = `M ${size.w / 2} ${size.h / 2}`;
+        const steps = hrs.length * 12;
+        for (let i = 0; i <= steps; i++) {
+          const [x, y] = point(start + (end - start) * (i / steps), 1);
+          d += ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
+        }
+        d += " Z";
+
+        const g = el("g", frame.noClick
+          ? { class: "wedge no-click" + (isOpen ? " open" : ""), "aria-label": frame.label }
+          : {
+              class: "wedge" + (isOpen ? " open" : ""),
+              role: "button",
+              tabindex: "0",
+              "aria-label": isOpen ? `${frame.label}, open now` : `${frame.label}, closed`,
+            });
+        el("path", { d }, g);
+
+        // Label in the middle of the wedge
+        const [lx, ly] = point((start + end) / 2, 0.68);
+        const t = el("text", { x: lx, y: ly, "text-anchor": "middle", "font-size": labelSize }, g);
+        t.textContent = frame.label;
+        const s = el("text", {
+          x: lx, y: ly + labelSize * 1.5, "text-anchor": "middle",
+          "font-size": labelSize * 0.78, class: "status",
+        }, g);
+s.textContent = frame.subtitle || "";
+
+        // Hover (or keyboard focus) swaps the background video
+        g.addEventListener("mouseenter", () => showVideo(frame));
+        g.addEventListener("mouseleave", showDefaultVideo);
+        g.addEventListener("focus", () => showVideo(frame));
+        g.addEventListener("blur", showDefaultVideo);
+
+        if (frame.noClick) return;   // hover only: no click, no keyboard
+        const go = () => handleClick(frame, isOpen);
+        g.addEventListener("click", go);
+        g.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
+        });
+      });
+
+      // Outer rim
+      el("ellipse", {
+        class: "rim", cx: size.w / 2, cy: size.h / 2, rx: size.w / 2 - pad, ry: size.h / 2 - pad,
+      });
+
+      // Numbers 1–12 just outside the rim (decoration only, not clickable)
+      const numSize = Math.max(12, Math.min(size.w, size.h) * 0.08);
+      for (let n = 1; n <= 12; n++) {
+        const [nx, ny] = point(n, 1, pad * 0.55);
+        const t = el("text", {
+          class: "num", x: nx, y: ny, "font-size": numSize,
+          "text-anchor": "middle", "dominant-baseline": "central", "aria-hidden": "true",
+        });
+        t.textContent = n;
+      }
+
+      // Hands: your PNG if it loaded, otherwise a glowing line
+      const make = (key, width) => {
+        if (handImg[key]) {
+          return { key, img: el("image", {
+            href: HAND_IMAGES[key].src,
+            preserveAspectRatio: STRETCH_HANDS ? "none" : "xMidYMid meet",
+          }) };
+        }
+        return {
+          key,
+          shadow: el("line", { class: "hand-shadow", "stroke-width": width + 0.9 }),
+          line: el("line", { class: "hand", "stroke-width": width }),
+        };
+      };
+      hands = { hour: make("hour", 2.4), minute: make("minute", 1.5), second: make("second", 0.8) };
+      el("circle", { class: "pin", cx: size.w / 2, cy: size.h / 2, r: 4 });
+
+      tick();
+    }
+
+    /* ---------- Move the hands ---------- */
+    function setHand(hand, units, f) {
+      const [x, y] = point(units, f);
+      const cx = size.w / 2, cy = size.h / 2;
+
+      if (hand.img) {
+        const cfg = HAND_IMAGES[hand.key];
+        const angle = Math.atan2(x - cx, cy - y) * 180 / Math.PI;
+        const reach = STRETCH_HANDS
+          ? Math.hypot(x - cx, y - cy)                       // follows the oval
+          : f * Math.min(cx - pad, cy - pad);                // same length all the way round
+        const H = reach / (1 - cfg.pivot);
+        const W = STRETCH_HANDS
+          ? cfg.width * Math.min(size.w, size.h)
+          : H / handImg[hand.key];                           // keep the image's proportions
+        hand.img.setAttribute("x", cx - W / 2);
+        hand.img.setAttribute("y", cy - H * (1 - cfg.pivot));
+        hand.img.setAttribute("width", W);
+        hand.img.setAttribute("height", H);
+        hand.img.setAttribute("transform", `rotate(${angle} ${cx} ${cy})`);
+        return;
+      }
+
+      [hand.shadow, hand.line].forEach(l => {
+        l.setAttribute("x1", size.w / 2); l.setAttribute("y1", size.h / 2);
+        l.setAttribute("x2", x);          l.setAttribute("y2", y);
+      });
+    }
+
+    let lastHour = new Date().getHours();
+
+    function tick() {
+      const now = new Date();
+      const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+
+        setHand(hands.hour,   (h % 12) + m / 60, 0.65);
+        setHand(hands.minute, m / 5 + s / 300,   1);
+        setHand(hands.second, s / 5,             1.02);
+
+      // When the hour changes, redraw so the right wedge opens
+      if (h !== lastHour) {
+        lastHour = h;
+        showDefaultVideo();
+        if (!userPickedMode) setMode(modeOf(h), false);
+        else draw();
+      }
+    }
+
+    /* ---------- Clicking a wedge ---------- */
+function handleClick(frame, isOpen) {
+  if (isOpen) {
+    window.location.href = frame.page;
+    return;
+  }
+
+  const goAnyway = confirm(
+    `${frame.label} is inactive right now. It opens at ${hourLabel(frame.hours[0])}.\n\n` +
+    `Would you like to go anyway?`
+  );
+
+  if (goAnyway) {
+    window.location.href = frame.page;   // OK → opens the page
+  } else {
+    showMessage(`Come back at ${hourLabel(frame.hours[0])}`);   // Cancel → stays on the clock
+  }
+}
+
+    function showMessage(text) {
+      message.style.opacity = 0;
+      setTimeout(() => { message.textContent = text; message.style.opacity = 1; }, 200);
+    }
+
+    /* ---------- Morning / Night toggle ---------- */
+    const modeBtn = document.getElementById("modeBtn");
+
+    function setMode(next, fromUser) {
+      mode = next;
+      if (fromUser) userPickedMode = true;
+      document.body.className = mode;
+      modeBtn.setAttribute("aria-label", mode === "morning" ? "Switch to night" : "Switch to morning");
+      draw();
+    }
+    modeBtn.addEventListener("click", () => setMode(mode === "morning" ? "night" : "morning", true));
+
+    /* ---------- About pop-up ---------- */
+    const about = document.getElementById("about");
+    const infoBtn = document.getElementById("infoBtn");
+    const aboutClose = document.getElementById("aboutClose");
+
+    function openAbout() {
+      about.classList.add("show");
+      about.setAttribute("aria-hidden", "false");
+      aboutClose.focus();
+    }
+    function closeAbout() {
+      about.classList.remove("show");
+      about.setAttribute("aria-hidden", "true");
+      infoBtn.focus();
+    }
+    infoBtn.addEventListener("click", openAbout);
+    aboutClose.addEventListener("click", closeAbout);
+    about.addEventListener("click", e => { if (e.target === about) closeAbout(); });  // click outside the card
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && about.classList.contains("show")) closeAbout();
+    });
+
+    /* ---------- Start ---------- */
+    setMode(mode, false);
+    showDefaultVideo();
+    new ResizeObserver(draw).observe(stage);
+    setInterval(tick, 1000);
+    showMessage(`It is ${hourLabel(new Date().getHours())}. One window is open.`);
+  </script>
+</body>
+</html>
