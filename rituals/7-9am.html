@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Born in Time — Brushstrokes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://use.typekit.net/uui4hjj.css">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================================
+       COLORS — neutral tones
+       ============================================================ */
+    :root {
+      --bg: #f2ede4;                         /* warm off-white page */
+      --current: #2b2520;                    /* the paragraph being read: deep brown-black */
+      --upcoming: rgba(43, 37, 32, 0.30);    /* not read yet: soft taupe */
+      --past: rgba(43, 37, 32, 0.16);        /* already read: faintest */
+      --header-bg: rgba(242, 237, 228, 0.88);
+      --line: rgba(43, 37, 32, 0.18);
+      --title-h: 110px;                      /* height of the title box */
+      --bar-h: 58px;                         /* height of the audio bar */
+      --header-h: calc(var(--title-h) + var(--bar-h));   /* both together */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Instrument Serif", serif;
+      color: var(--current);
+      background: var(--bg);                 /* plain, no dots */
+      min-height: 100vh;
+    }
+
+    /* ---------- Sticky title box (top) ---------- */
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: var(--title-h);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--header-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .top h1 {
+      font-family: "chikoria", sans-serif;
+      font-style: normal;
+      font-weight: 400;
+      font-size: clamp(1.8rem, 4.5vw, 3rem);
+      line-height: 1.05;
+    }
+    .top p {
+      font-style: italic;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      opacity: 0.85;
+      margin-top: 0.2rem;
+    }
+
+    /* ---------- Audio bar (its own full-width band under the title) ---------- */
+    .audio-bar {
+      position: sticky;
+      top: var(--title-h);
+      z-index: 9;
+      height: var(--bar-h);
+      display: flex;
+      align-items: stretch;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      color: var(--current);
+    }
+    .play {
+      flex: none;
+      width: var(--bar-h);              /* a square block */
+      border: none;
+      border-right: 1px solid var(--line);
+      border-radius: 0;
+      background: var(--current);
+      color: var(--bg);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .play:hover { opacity: 0.85; }
+    .play svg { width: 16px; height: 16px; fill: currentColor; }
+    .track-title {
+      flex: none;
+      display: flex;
+      align-items: center;
+      padding: 0 1.2rem;
+      border-right: 1px solid var(--line);
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      max-width: 40vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bar-row {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0 1.2rem;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    /* The progress bar: a flat block that fills from the left */
+    .bar-row input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 12px;
+      margin: 0;
+      border: 1px solid var(--current);
+      border-radius: 0;
+      background: linear-gradient(var(--current), var(--current)) 0 / var(--fill, 0%) 100% no-repeat, transparent;
+      cursor: pointer;
+    }
+    .bar-row input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 8px;
+      height: 22px;
+      border-radius: 0;
+      background: var(--current);
+    }
+    .bar-row input[type="range"]::-moz-range-thumb {
+      width: 8px;
+      height: 22px;
+      border: none;
+      border-radius: 0;
+      background: var(--current);
+    }
+    .bar-row input[type="range"]::-moz-range-track { background: transparent; }
+    @media (max-width: 760px) {
+      .track-title { max-width: 32vw; padding: 0 0.8rem; font-size: 0.72rem; }
+      .bar-row { gap: 0.6rem; padding: 0 0.8rem; font-size: 0.72rem; }
+    }
+
+    /* ---------- Two columns ---------- */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(1.5rem, 4vw, 4rem);
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+    }
+
+    /* Left: the image stays put while you scroll */
+    .visual {
+      position: sticky;
+      top: calc(var(--header-h) + 2rem);
+      height: calc(100vh - var(--header-h) - 8rem);   /* leaves room for the back button */
+      margin-top: 2rem;
+    }
+    .visual figure {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+    .visual figure.show { opacity: 1; }
+    .visual img {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      object-fit:contain;
+        object-position: center top;   /* sits at the top, centered left to right */
+      border-radius: 4px;
+    }
+    .visual figcaption {
+      font-style: italic;
+      font-size: 0.95rem;
+      opacity: 0.85;
+      padding-top: 0.6rem;
+    }
+
+    /* Right: the paragraphs */
+    .text {
+      padding-top: 3vh;       /* lets the first paragraph reach the reading line */
+      padding-bottom: 55vh;    /* lets the last paragraph reach it too */
+    }
+    .text p {
+      font-size: clamp(1.15rem, 1.9vw, 1.65rem);
+      line-height: 1.3;
+      margin-bottom: 1.6em;
+      color: var(--upcoming);
+      cursor: pointer;
+      transition: color 0.5s ease;
+    }
+    .text p.past    { color: var(--past); }
+    .text p.current { color: var(--current); }
+
+    /* ---------- Back to the clock (bottom left) ---------- */
+    .home {
+      position: fixed;
+      left: 18px;
+      bottom: 16px;
+      z-index: 10;
+      color: var(--current);
+      text-decoration: none;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.5rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(242, 237, 228, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.3s;
+    }
+    .home:hover { background: #e6dfd3; }
+
+    /* ---------- Phones: image on top, text underneath ---------- */
+    @media (max-width: 760px) {
+      :root { --title-h: 84px; --bar-h: 52px; }
+      .layout { grid-template-columns: 1fr; gap: 0; }
+      .visual {
+        top: var(--header-h);
+        height: 34vh;
+        margin-top: 0;
+        z-index: 5;
+        padding: 0.8rem 0;
+        background: linear-gradient(var(--bg) 85%, transparent);
+      }
+      .visual figure { inset: 0.8rem 0; }
+      .visual figcaption { display: none; }
+      .text { padding-top: 6vh; padding-bottom: 50vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top">
+    <h1>Born in Time</h1>
+    <p>Ira Wells</p>
+
+  </header>
+
+  <!-- Audio bar: a random recording from AUDIOS each visit -->
+  <section class="audio-bar" id="player" aria-label="Audio">
+    <button class="play" id="playBtn" aria-label="Play">
+      <svg id="playIcon" viewBox="0 0 16 16"><path d="M4 2.5v11l9.5-5.5z"/></svg>
+    </button>
+    <div class="track-title" id="trackTitle">Loading…</div>
+    <div class="bar-row">
+      <span id="curTime">0:00</span>
+      <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+      <span id="durTime">0:00</span>
+    </div>
+    <audio id="audio" preload="metadata"></audio>
+  </section>
+
+  <main class="layout">
+    <!-- Left: the images. Filled in by the script from IMAGES below. -->
+    <div class="visual" id="visual" aria-live="polite"></div>
+
+    <!-- Right: the paragraphs.
+         data-img = which image (from IMAGES, counting from 0) shows while this paragraph is read.
+         Several paragraphs can share one image. -->
+    <article class="text" id="text">
+      <p data-img="1">For the last six years, I walked my son to his elementary school each morning.  (Let’s forget about those Covid months, which included a lot of walking, but not to school.) It was a just a few blocks, 
+        little more than a half kilometer, through our leafy, residential neighbourhood in east Toronto. You saw the same parents every morning doing the same walk. Over the years, as the neighbourhood kids grew up and aged 
+        out of the elementary school, a fresh crop of new families and younger siblings took their place. When my son was one of the little kids, the walk took 15 minutes; this morning, our last walk to school, took about half that.
+        Years ago, I walked my son to school because he was too little to go by himself. More recently, and certainly over the last couple of years, he no longer needed me—he walked home by himself—but he liked my company in the mornings; 
+        he said it made the walk less lonely. Or maybe he sensed that I needed the walk as much as he did, and gave me the pretext to continue. Regardless, there was an unspoken assumption that our routine would last until the end of grade 6. 
+        </p>
+      <p data-img="1">Years ago, I walked my son to school because he was too little to go by himself. More recently, and certainly over the last couple of years, he no longer needed me—he walked home by himself—but he liked my 
+        company in the mornings; he said it made the walk less lonely. Or maybe he sensed that I needed the walk as much as he did, and gave me the pretext to continue. Regardless, there was an unspoken assumption that our routine 
+        would last until the end of grade 6. 
+        </p>
+      <p>The conversation during our walks was not profound. This was not Tuesdays with Morrie. I had no kernels of wisdom to dispense at 8:30 a.m., and anyway that wasn’t the point; the point was to beat the second bell. 
+        The talk consisted of meandering chats about my son’s latest obsessions: Zelda, new Lego sets, the NBA, fish (really), what movies we were looking forward to seeing. We counted down to holidays, or trips we were taking, or to the 
+        end of school. In the fall, we counted the jack-o-lanterns in the lead-up to Halloween, wondering if there were more this year. On snowy days, we’d pretend we were trudging across the ice planet of Hoth. He would linger to stamp on 
+        patches of flimsy ice, which he found “strangely satisfying.” One spring, after getting his first bike with training wheels, we rode to school, racing like the cars from Cars. (Jackson Storm is in the lead! Lightning McQueen coming 
+        up from behind!) Once or twice, after a particularly heavy snowfall, I pulled him on the toboggan.
+        </p>
+      <p>Mostly, though, we walked to school. He would ask me what I had on the go that day (meetings, email); I would ask the same of him (gym class, music). Sometimes, not often, we were tired or grumpy and spoke very little 
+        on the walk, and that was okay. In the olden days, I could cheer him up with a Monty Python funny walk; these days, on the rare occasion he is in a bad mood, such antics only make it worse.
+        </p>
+      <p>Usually, though, our walks were drama-free. For a long time, longer than I expected, he would hold my hand at the intersections, or just because. Then he was too big for that and would shoot me a slightly condescending 
+        glance when I tried to take his hand at an intersection. It said: dad, grow up.
+        </p>
+      <p data-img="2">Sometimes, as we rounded the corner and approached the back entrance of the school field, he would say good-bye too early, which left an awkward span of silent walking. So we designated a particular tree the “good-bye 
+        tree.” It was only when we reached the good-bye tree that I would squeeze his shoulders, say our parting words, and watch him make his way across the playground. Sometimes, not often, I would linger for a moment and watch him walk 
+        into the school. Lately, I would wonder how it would feel to watch him do that for the last time.
+        </p>
+      <p data-img="3">Well. Here we are.
+        </p>
+      <p data-img="3">There is a moment in A Visit from the Goon Squad where Jennifer Egan captures the uncanny grief of missing something before it is gone. The protagonist’s daughter, perhaps 12 or 13, creates a PowerPoint presentation with the following slide:
+        </p>
+          <p data-img="3">This section of Egan’s novel—the entire chapter is a (surprisingly affecting) slide deck—is about some of the mind-numbing routines of family life. It’s also about how the daily routines of this family, and all families, can trick us into 
+            feeling like this is going to last forever. Parenthood is repetition: put your phone down, come for dinner, brush your teeth, turn it down, lights off. This seemingly endless repetition, the cyclical nature of it all, conspires to give it a kind of 
+            eternal feeling, like it will never end.
+        </p>
+      <p data-img="3">And then it ends. We are time-bounded beings. As Bob Dylan sings on one of his lesser-known cuts, we are born in time. Or, as Egan puts it: “time is the stealth goon, the one you ignore because you are so busy 
+        worrying about the goons right in front of you.”
+        </p>
+      <p>There was one thing I didn’t want to discuss on our walk today, and that was last night’s U.S. Presidential debate. I had suggested that my son watch with me because, naively, I thought he might learn something 
+        about democracy, or foreign policy, or about debate itself. Instead, he saw a geriatric pissing match. “You’re the sucker, you’re the loser,” hissed the more Presidential of the two, a man so baffled and feeble it was impossible 
+        to watch him without a sense of pity. I sent my son to bed long before they started arguing over golf. The only lesson of the evening, if there was one, is that time is a goon, and we ignore this truth at our own peril, and that 
+        of others. The American experiment is in jeopardy because one man refuses to accept the passage of years.
+        </p>
+      <p>I didn’t want to sully our final walk to school with such mean, undignified material. I wanted to talk about something more important, like whether puffy cheezies are superior to the hard, crunchy cheezies. 
+        (Turns out he likes crunchy; I like puffy.)
+        </p> 
+      <p data-img="4">Next year, my son will start middle school. There will be new friends, new challenges, new routines. On the first day of school, he’ll put on a new shirt and a cool pair of shoes and walk to school. 
+        He will walk with his friends, or by himself, but not with me. The last thing he will need is his father, trailing after him, doing Monty Python walks if he’s feeling down.
+        </p>
+      <p data-img="4">If I had a time machine, and could go back and re-live these years, re-walk the walks, I wouldn’t do it—just as I would pass on the chance to live my life all over again, if magically afforded that opportunity. 
+        We are born in time. Burn the Days, as James Salter exhorts in his memoir of that title. (“Life passes into pages if it passes into anything,” he writes.) I will so miss our little walks, avoiding the sidewalk cracks, counting 
+        the pumpkins, talking about nothing much. But now we have reached the good-bye tree, and the bell has rung. I give my boy one last squeeze, and he is off.
+        </p>
+    </article>
+  </main>
+
+  <a class="home" href="../index.html">← Back to the clock</a>
+
+  <script>
+    /* ============================================================
+       IMAGES for the left side.
+       src:     path to your image, e.g. "../images/born-in-time-1.jpg"
+                (leave it "" to show a filler block for now)
+       caption: small line under the image (leave "" for none)
+       color:   only used for the filler block
+       ============================================================ */
+    const IMAGES = [
+      { src: ""},
+      { src: "../images/7am-1.avif"},
+      { src: "../images/7am-2.jpg"},
+      { src: "../images/7am-3.png"},
+    { src: "../images/7am-4.jpg"},
+
+    ];
+
+    // Where the "reading line" sits, as a share of the screen below the title box
+    // (0.35 = a bit above the middle, like Spotify lyrics)
+    const READING_LINE = 0.35;
+
+    /* ============================================================
+       AUDIO — the 7 recordings for the bar under the title.
+       Each visit plays one at random. Ones that have played are crossed off;
+       once all 7 have played, the list starts over.
+       ============================================================ */
+    const AUDIOS = [
+      { src: "../audio/7am-1.wav", title: "Recording" },
+      { src: "../audio/7am-2.wav", title: "Recording" },
+      { src: "../audio/7am-3.wav", title: "Recording" },
+      { src: "../audio/7am-4.wav", title: "Recording" },
+      { src: "../audio/7am-5.wav", title: "Recording" },
+      { src: "../audio/7am-6.wav", title: "Recording" },
+      { src: "../audio/7am-7.wav", title: "Recording" },
+    ];
+    // The browser remembers what has played under this name.
+    // Give every page its own name, or use the same name on pages that share one set of recordings.
+    const AUDIO_MEMORY = "brushstrokes-played-7-9am";
+    // true = when a recording ends, the next random one starts
+    const PLAY_NEXT_WHEN_DONE = true;
+
+    const audio = document.getElementById("audio");
+    const playBtn = document.getElementById("playBtn");
+    const playIcon = document.getElementById("playIcon");
+    const trackTitle = document.getElementById("trackTitle");
+    const seek = document.getElementById("seek");
+    const curTime = document.getElementById("curTime");
+    const durTime = document.getElementById("durTime");
+    const PLAY_PATH = "M4 2.5v11l9.5-5.5z";
+    const PAUSE_PATH = "M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z";
+
+    function getPlayed() {
+      try { return JSON.parse(localStorage.getItem(AUDIO_MEMORY)) || []; } catch { return []; }
+    }
+    function setPlayed(list) {
+      try { localStorage.setItem(AUDIO_MEMORY, JSON.stringify(list)); } catch {}
+    }
+
+    // Choose a recording that hasn't played yet; start over once all have played
+    function pickTrack() {
+      const all = AUDIOS.map((_, i) => i);
+      let played = getPlayed().filter(i => i < AUDIOS.length);
+      let left = all.filter(i => !played.includes(i));
+      if (!left.length) {
+        const last = played[played.length - 1];
+        setPlayed([]);
+        // don't repeat the one that just finished right after the reset
+        left = all.length > 1 ? all.filter(i => i !== last) : all;
+      }
+      return left[Math.floor(Math.random() * left.length)];
+    }
+
+    let trackIndex = -1;
+    let crossedOff = false;
+
+    function loadTrack(i) {
+      trackIndex = i;
+      crossedOff = false;
+      audio.src = AUDIOS[i].src;
+      trackTitle.textContent = AUDIOS[i].title;
+      seek.value = 0;
+      seek.style.setProperty("--fill", "0%");
+      curTime.textContent = "0:00";
+      durTime.textContent = "0:00";
+    }
+
+    const fmt = t => {
+      if (!isFinite(t)) return "0:00";
+      const m = Math.floor(t / 60), s = Math.floor(t % 60);
+      return `${m}:${String(s).padStart(2, "0")}`;
+    };
+
+    // Cross a recording off once it actually starts playing
+    audio.addEventListener("play", () => {
+      playIcon.firstChild.setAttribute("d", PAUSE_PATH);
+      playBtn.setAttribute("aria-label", "Pause");
+      if (!crossedOff) {
+        const played = getPlayed();
+        if (!played.includes(trackIndex)) setPlayed([...played, trackIndex]);
+        crossedOff = true;
+      }
+    });
+    audio.addEventListener("pause", () => {
+      playIcon.firstChild.setAttribute("d", PLAY_PATH);
+      playBtn.setAttribute("aria-label", "Play");
+    });
+    audio.addEventListener("loadedmetadata", () => { durTime.textContent = fmt(audio.duration); });
+    audio.addEventListener("timeupdate", () => {
+      curTime.textContent = fmt(audio.currentTime);
+      if (audio.duration) seek.value = (audio.currentTime / audio.duration) * 100;
+      seek.style.setProperty("--fill", seek.value + "%");
+    });
+    audio.addEventListener("ended", () => {
+      if (PLAY_NEXT_WHEN_DONE) { loadTrack(pickTrack()); audio.play().catch(() => {}); }
+    });
+    audio.addEventListener("error", () => { trackTitle.textContent = "Audio file not found"; });
+
+    seek.addEventListener("input", () => {
+      if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration;
+      seek.style.setProperty("--fill", seek.value + "%");
+    });
+    playBtn.addEventListener("click", () => {
+      if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
+    });
+
+    // Try to start right away. Most browsers block sound until the visitor
+    // clicks or taps, so if that happens it starts on their first click anywhere.
+    loadTrack(pickTrack());
+    audio.play().catch(() => {
+      const startOnFirstClick = e => {
+        if (!e.target.closest("#player") && audio.paused) audio.play().catch(() => {});
+        document.removeEventListener("pointerdown", startOnFirstClick);
+        document.removeEventListener("keydown", startOnFirstClick);
+      };
+      document.addEventListener("pointerdown", startOnFirstClick);
+      document.addEventListener("keydown", startOnFirstClick);
+    });
+
+    /* ---------- Build the image stack ---------- */
+    const visual = document.getElementById("visual");
+    const figures = IMAGES.map((img, i) => {
+      const fig = document.createElement("figure");
+      if (img.src) {
+        const el = document.createElement("img");
+        el.src = img.src;
+        el.alt = img.caption || "";
+        fig.appendChild(el);
+      } else {
+        const ph = document.createElement("div");
+        ph.className = "placeholder";
+        ph.style.background = `linear-gradient(150deg, ${img.color}, rgba(255,255,255,0.15))`;
+        fig.appendChild(ph);
+      }
+      if (img.caption) {
+        const cap = document.createElement("figcaption");
+        cap.textContent = img.caption;
+        fig.appendChild(cap);
+      }
+      visual.appendChild(fig);
+      return fig;
+    });
+
+    /* ---------- Highlight the paragraph being read ---------- */
+    const paras = [...document.querySelectorAll("#text p")];
+    let current = -1;
+
+    // Paragraphs without data-img keep showing the image before them
+    let lastImg = 0;
+    const paraImg = paras.map(p =>
+      p.dataset.img !== undefined ? (lastImg = Number(p.dataset.img)) : lastImg
+    );
+
+    function headerHeight() {
+      return document.getElementById("player").getBoundingClientRect().bottom;
+    }
+    function readingLine() {
+      const top = window.innerWidth <= 760
+        ? document.getElementById("visual").getBoundingClientRect().bottom   // phones: below the image
+        : headerHeight();
+      return top + (window.innerHeight - top) * READING_LINE;
+    }
+
+    function update() {
+      const line = readingLine();
+      // The current paragraph is the last one whose top has passed the reading line
+      let idx = 0;
+      paras.forEach((p, i) => {
+        if (p.getBoundingClientRect().top <= line) idx = i;
+      });
+      if (idx === current) return;
+      current = idx;
+
+      paras.forEach((p, i) => {
+        p.classList.toggle("past", i < idx);
+        p.classList.toggle("current", i === idx);
+      });
+
+      const imgIndex = paraImg[idx];
+      figures.forEach((f, i) => f.classList.toggle("show", i === imgIndex));
+    }
+
+    // Tap a paragraph to bring it to the reading line (like tapping a lyric)
+    paras.forEach(p => {
+      p.addEventListener("click", () => {
+        const y = window.scrollY + p.getBoundingClientRect().top - readingLine() + 2;
+        window.scrollTo({ top: y, behavior: "smooth" });
+      });
+    });
+
+    let ticking = false;
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        requestAnimationFrame(() => { update(); ticking = false; });
+        ticking = true;
+      }
+    }, { passive: true });
+    window.addEventListener("resize", () => { current = -1; update(); });
+    update();
+  </script>
+</body>
+</html>

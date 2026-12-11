@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Aloud — Brushstrokes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://use.typekit.net/uui4hjj.css">
+  <style>
+    /* ============================================================
+       COLORS — neutral tones
+       ============================================================ */
+    :root {
+      --bg: #f2ede4;                         /* warm off-white page */
+      --current: #2b2520;                    /* the paragraph being read: deep brown-black */
+      --upcoming: rgba(43, 37, 32, 0.30);    /* not read yet: soft taupe */
+      --past: rgba(43, 37, 32, 0.16);        /* already read: faintest */
+      --header-bg: rgba(242, 237, 228, 0.88);
+      --line: rgba(43, 37, 32, 0.18);
+      --header-h: 110px;                     /* height of the sticky title box */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Instrument Serif", serif;
+      color: var(--current);
+      background: var(--bg);                 /* plain, no dots */
+      min-height: 100vh;
+    }
+
+    /* ---------- Sticky title box (top) ---------- */
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: var(--header-h);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--header-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+.top h1 {
+  font-family: "chikoria", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(1.8rem, 4.5vw, 3rem);
+  line-height: 1.05;
+}
+    .top p {
+      font-style: normal;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      opacity: 0.85;
+      margin-top: 0.2rem;
+    }
+
+    /* ---------- Two columns ---------- */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(1.5rem, 4vw, 4rem);
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+    }
+
+    /* Left: stays put while you scroll */
+    .visual {
+      position: sticky;
+      top: calc(var(--header-h) + 2rem);
+      height: calc(100vh - var(--header-h) - 8rem);   /* leaves room for the back button */
+      margin-top: 2rem;
+    }
+
+    /* ---------- Word of the night ---------- */
+    .word-wrap {
+      height: 100%;
+      display: flex;
+      justify-content: left;
+      align-items: flex-start;            /* card sits at the top of the left side */
+    }
+    .word-card {
+      width: min(100%, 480px);
+      opacity: 0;                          /* no box: just the word and its meaning */
+      animation: card-in 0.8s ease 0.2s forwards;
+    }
+    .word-label {
+      font-size: clamp(1.15rem, 1.9vw, 1.65rem);
+      text-transform: uppercase;
+      opacity: 0.6;
+      margin-bottom: 0.8rem;
+    }
+    .word {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font: inherit;
+      font-size: clamp(7.6rem, 10vw, 9rem);
+      line-height: 1;
+      color: var(--current);
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+    }
+    .word svg { width: 10vw; height: 10vw; opacity: 0.45; transition: opacity 0.3s; }
+    .word:hover svg, .word.speaking svg { opacity: 1; }
+    .word.speaking { animation: glow 1.2s ease-in-out infinite; }
+    .meaning {
+      margin-top: 0.9rem;
+      font-size: clamp(1.1rem, 1.7vw, 1.4rem);
+      line-height: 1.35;
+    }
+
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(-14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes glow {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.55; }
+    }
+
+    /* Right: the paragraphs */
+    .text {
+      padding-top: 3vh;       /* lets the first paragraph reach the reading line */
+      padding-bottom: 55vh;    /* lets the last paragraph reach it too */
+    }
+    .text p {
+      font-size: clamp(1.15rem, 1.9vw, 1.65rem);
+      line-height: 1.3;
+      margin-bottom: 1.6em;
+      color: var(--upcoming);
+      cursor: pointer;
+      transition: color 0.5s ease;
+    }
+    .text p.past    { color: var(--past); }
+    .text p.current { color: var(--current); }
+
+    /* ---------- Back to the clock (bottom left) ---------- */
+    .home {
+      position: fixed;
+      left: 18px;
+      bottom: 16px;
+      z-index: 10;
+      color: var(--current);
+      text-decoration: none;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.5rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(242, 237, 228, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.3s;
+    }
+    .home:hover { background: #e6dfd3; }
+
+    /* ---------- Phones: image on top, text underneath ---------- */
+    @media (max-width: 760px) {
+      :root { --header-h: 84px; }
+      .layout { grid-template-columns: 1fr; gap: 0; }
+      .visual {
+        top: var(--header-h);
+        height: auto;                  /* just tall enough for the word */
+        margin-top: 0;
+        z-index: 5;
+        padding: 0.8rem 0;
+        background: linear-gradient(var(--bg) 85%, transparent);
+      }
+      .word { font-size: 2.2rem; }
+      .meaning { margin-top: 0.5rem; font-size: 1rem; }
+      .text { padding-top: 6vh; padding-bottom: 50vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top">
+    <h1>Reading Aloud</h1>
+    <p>Marci Elyse Williams</p>
+  </header>
+
+  <main class="layout">
+    <!-- Left: a new word each visit. Click it to hear it said and explained. -->
+    <div class="visual" id="visual">
+      <div class="word-wrap">
+        <div class="word-card">
+          <div class="word-label">Word of the night</div>
+          <button class="word" id="word" aria-label="Hear this word">
+            <span id="wordText">…</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+          </button>
+          <p class="meaning" id="meaning"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: the paragraphs -->
+    <article class="text" id="text">
+      <p>One Mother's Day a few years ago was unremarkable until I climbed into bed. On my pillow lay letters from each of my three teenagers. One contained vignettes of childhood memories; another, simple statements of appreciation for my parenting; and the third, gratitude for qualities expressed in our home. It was the best gift ever! I read and reread each, and as I did, I was impressed that all three children took time to say how important our family reading-aloud time had been to them.</p>
+      <p>My husband and I both loved books, and all of my education courses in college emphasized the importance of reading aloud to children. But it was more than that. It was a family passion.</p>
+      <p>We came by our love of books naturally. Both of us had parents who were avid readers. I can remember my mother reading aloud to my older brother and me long after we were able to read for ourselves. I think "Winnie the Pooh" was our favorite.</p>
+      <p>I was delighted to introduce the children to the treasures of our neighborhood library as soon as they were able to walk. Each week we would come home with our red wagon full of riches - stacks of children's books and records. It was a joy, but I longed for reading time of my own. On one of our visits to the library, I could not resist checking out a novel for myself: "Ivanhoe" by Sir Walter Scott. I had never read it, and I convinced myself that surely there would be a way to fit some reading time into my days.</p>
+      <p>That evening when the children were in bed, I stood in front of mounds of clean laundry and ironing, while "Ivanhoe" rested tantalizingly on my pillow. My husband had spent a full and demanding day at work, and he was ready to relax. When he spotted the book, his face lit up.</p>
+      <p>"Hey, this is great," he said, grinning. "I haven't read this in years." Then he settled down to enjoy it. I was crestfallen, and apparently my stunned silence was enough to draw him out of the book. When he realized the cause of my frustration, he offered to read aloud.</p>
+      <p>We laughed until tears ran down our faces as the rotund friar shared his meager store of hard, dried peas with the disguised King Richard.</p>
+      <p>Later, we stayed up late to get past the scariest sections of Ludlum and Follet intrigues. And once we regaled each other with the exploits of Kim as we took turns driving a rental van full of all our earthly belongings 3,000 miles to our new home.</p>
+      <p>The children were well aware of the pleasure my husband and I took in reading aloud to each other each evening after they went to bed. When he was about 5, our oldest son climbed out of bed and stalked down the hall to inform us indignantly, "I can hardly wait until I'm big. Then I can stay up late and read and laugh."</p>
+      <p>Family read-aloud sessions grew in scope as the children got bigger. We always read aloud before bedtime, but sometimes the books were so involving we had to set aside additional blocks of time. This family activity did more than simply communicate a love of books. It provided us with shared adventures and memories, and a set of common experiences.</p>
+      <p>Now that the kids are in college, books continue to provide them with windows to worlds outside their own. And when we come together, somehow we always find a little time to share some reading aloud.</p>
+    </article>
+  </main>
+
+  <a class="home" href="../index.html">← Back to the clock</a>
+
+  <script>
+    /* ============================================================
+       WORDS — one is picked at random each visit (never twice in a row).
+       Definitions and pronunciations come from the Free Dictionary API
+       (dictionaryapi.dev). Add or remove words freely; words the dictionary
+       has no recording for are skipped.
+       ============================================================ */
+    const WORDS = [
+      "lullaby", "whisper", "moon", "dream", "cozy", "blanket", "story", "star",
+      "gentle", "quiet", "pillow", "candle", "wonder", "hush", "imagine", "night",
+      "yawn", "snuggle", "slumber", "twinkle", "lantern", "cradle", "tender", "calm",
+      "adventure", "magic", "giant", "dragon", "castle", "forest", "voyage", "treasure",
+      "meadow", "owl", "comfort", "listen", "chapter", "page", "ending", "goodnight",
+    ];
+    const READ_MEANING_ALOUD = true;   // after the word, a voice reads its meaning
+    const VOICE_SPEED = 0.85;          // 1 = normal; lower = slower, calmer
+
+    // Where the "reading line" sits, as a share of the screen below the title box
+    // (0.35 = a bit above the middle, like Spotify lyrics)
+    const READING_LINE = 0.35;
+
+    /* ---------- Word of the night ---------- */
+    const wordBtn = document.getElementById("word");
+    const wordText = document.getElementById("wordText");
+    const meaningEl = document.getElementById("meaning");
+    const hintEl = document.getElementById("hint");
+    let entry = null;        // the word, its meaning and its recording
+    const player = new Audio();
+
+    // Shuffle the list, keeping last visit's word out of the front
+    function wordOrder() {
+      let last = "";
+      try { last = localStorage.getItem("brushstrokes-last-word") || ""; } catch {}
+      const list = WORDS.filter(w => w !== last);
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    }
+
+    // Ask the dictionary about a word; keep it only if it has a recording
+    async function lookUp(word) {
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      let audio = "", phonetic = "";
+      for (const e of data) {
+        for (const p of e.phonetics || []) {
+          if (!phonetic && p.text) phonetic = p.text;
+          // prefer the American recording, take any if there isn't one
+          if (p.audio && (!audio || /-us\.mp3$/.test(p.audio))) audio = p.audio;
+        }
+        if (!phonetic && e.phonetic) phonetic = e.phonetic;
+      }
+      if (!audio) return null;
+      if (audio.startsWith("//")) audio = "https:" + audio;
+
+      // the shortest clear definition from the first few meanings
+      let best = null;
+      for (const e of data) for (const m of e.meanings || []) for (const d of m.definitions || []) {
+        if (!best || (d.definition.length < best.definition.length && d.definition.length > 20)) {
+          best = { definition: d.definition, part: m.partOfSpeech };
+        }
+      }
+      if (!best) return null;
+      return { word: data[0].word || word, phonetic, audio, ...best };
+    }
+
+    async function pickWord() {
+      let offline = false;
+      for (const w of wordOrder()) {                   // go down the list until one has a recording
+        try {
+          const found = await lookUp(w);
+          if (found) { show(found); return; }
+        } catch { offline = true; break; }             // dictionary unreachable
+      }
+      wordText.textContent = "goodnight";
+      meaningEl.textContent = offline
+        ? "The dictionary couldn't be reached right now. Try again in a little while."
+        : "None of the words in the list have a recording in the dictionary. Try adding a few more words.";
+      hintEl.textContent = "";
+      wordBtn.disabled = true;
+    }
+
+    function show(e) {
+      entry = e;
+      try { localStorage.setItem("brushstrokes-last-word", e.word); } catch {}
+      wordText.textContent = e.word;
+      meaningEl.textContent = e.definition;
+      player.src = e.audio;
+    }
+
+    // A calm voice for the meaning (the browser's own voice)
+    function readMeaning() {
+      if (!READ_MEANING_ALOUD || !("speechSynthesis" in window)) return done();
+      const say = new SpeechSynthesisUtterance(`${entry.word}. ${entry.definition}`);
+      say.rate = VOICE_SPEED;
+      say.pitch = 0.95;
+      const voices = speechSynthesis.getVoices();
+      say.voice = voices.find(v => /Samantha|Google US English|Karen|Moira/i.test(v.name))
+               || voices.find(v => v.lang === "en-US") || null;
+      say.onend = done;
+      say.onerror = done;
+      speechSynthesis.speak(say);
+    }
+    function done() { wordBtn.classList.remove("speaking"); }
+
+    wordBtn.addEventListener("click", () => {
+      if (!entry) return;
+      speechSynthesis && speechSynthesis.cancel();
+      wordBtn.classList.add("speaking");
+      player.currentTime = 0;
+      player.onended = () => setTimeout(readMeaning, 400);   // a little pause, then the meaning
+      player.play().catch(readMeaning);
+    });
+
+    pickWord();
+
+    /* ---------- Highlight the paragraph being read ---------- */
+    const paras = [...document.querySelectorAll("#text p")];
+    let current = -1;
+
+    function headerHeight() {
+      return document.querySelector(".top").getBoundingClientRect().bottom;
+    }
+    function readingLine() {
+      const top = window.innerWidth <= 760
+        ? document.getElementById("visual").getBoundingClientRect().bottom   // phones: below the word
+        : headerHeight();
+      return top + (window.innerHeight - top) * READING_LINE;
+    }
+
+    function update() {
+      const line = readingLine();
+      // The current paragraph is the last one whose top has passed the reading line
+      let idx = 0;
+      paras.forEach((p, i) => {
+        if (p.getBoundingClientRect().top <= line) idx = i;
+      });
+      if (idx === current) return;
+      current = idx;
+
+      paras.forEach((p, i) => {
+        p.classList.toggle("past", i < idx);
+        p.classList.toggle("current", i === idx);
+      });
+
+    }
+
+    // Tap a paragraph to bring it to the reading line (like tapping a lyric)
+    paras.forEach(p => {
+      p.addEventListener("click", () => {
+        const y = window.scrollY + p.getBoundingClientRect().top - readingLine() + 2;
+        window.scrollTo({ top: y, behavior: "smooth" });
+      });
+    });
+
+    let ticking = false;
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        requestAnimationFrame(() => { update(); ticking = false; });
+        ticking = true;
+      }
+    }, { passive: true });
+    window.addEventListener("resize", () => { current = -1; update(); });
+    update();
+  </script>
+</body>
+</html>

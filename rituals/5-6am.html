@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masala Chai &amp; Memory — Brushstrokes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://use.typekit.net/uui4hjj.css">
+  <style>
+    /* ============================================================
+       COLORS — neutral tones
+       ============================================================ */
+    :root {
+      --bg: #f2ede4;                         /* warm off-white page */
+      --current: #2b2520;                    /* the paragraph being read: deep brown-black */
+      --upcoming: rgba(43, 37, 32, 0.30);    /* not read yet: soft taupe */
+      --past: rgba(43, 37, 32, 0.16);        /* already read: faintest */
+      --header-bg: rgba(242, 237, 228, 0.88);
+      --line: rgba(43, 37, 32, 0.18);
+      --header-h: 110px;                     /* height of the sticky title box */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Instrument Serif", serif;
+      color: var(--current);
+      background: var(--bg);                 /* plain, no dots */
+      min-height: 100vh;
+    }
+
+    /* ---------- Sticky title box (top) ---------- */
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: var(--header-h);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--header-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+.top h1 {
+  font-family: "chikoria", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(1.8rem, 4.5vw, 3rem);
+  line-height: 1.05;
+}
+    .top p {
+      font-style: normal;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      opacity: 0.85;
+      margin-top: 0.2rem;
+    }
+
+    /* ---------- Two columns ---------- */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(1.5rem, 4vw, 4rem);
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+    }
+
+    /* Left: stays put while you scroll */
+    .visual {
+      position: sticky;
+      top: calc(var(--header-h) + 2rem);
+      height: calc(100vh - var(--header-h) - 8rem);   /* leaves room for the back button */
+      margin-top: 2rem;
+    }
+
+    /* ---------- The two mugs of chai ---------- */
+    .cups {
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;            /* glasses sit at the top of the left side */
+    }
+    .cups svg {
+      width: 100%;
+      max-width: 560px;
+      max-height: 100%;
+      overflow: visible;
+    }
+    .mug-line {
+      fill: none;
+      stroke: var(--current);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .chai { fill: #b07a45; }               /* chai color */
+
+    /* Right: the paragraphs */
+    .text {
+      padding-top: 3vh;       /* lets the first paragraph reach the reading line */
+      padding-bottom: 55vh;    /* lets the last paragraph reach it too */
+    }
+    .text p {
+      font-size: clamp(1.15rem, 1.9vw, 1.65rem);
+      line-height: 1.3;
+      margin-bottom: 1.6em;
+      color: var(--upcoming);
+      cursor: pointer;
+      transition: color 0.5s ease;
+    }
+    .text p.past    { color: var(--past); }
+    .text p.current { color: var(--current); }
+
+    /* ---------- Back to the clock (bottom left) ---------- */
+    .home {
+      position: fixed;
+      left: 18px;
+      bottom: 16px;
+      z-index: 10;
+      color: var(--current);
+      text-decoration: none;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.5rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(242, 237, 228, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.3s;
+    }
+    .home:hover { background: #e6dfd3; }
+
+    /* ---------- Phones: image on top, text underneath ---------- */
+    @media (max-width: 760px) {
+      :root { --header-h: 84px; }
+      .layout { grid-template-columns: 1fr; gap: 0; }
+      .visual {
+        top: var(--header-h);
+        height: 34vh;
+        margin-top: 0;
+        z-index: 5;
+        padding: 0.8rem 0;
+        background: linear-gradient(var(--bg) 85%, transparent);
+      }
+      .cups svg { max-width: 360px; }
+      .text { padding-top: 6vh; padding-bottom: 50vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top">
+    <h1>Masala Chai &amp; Memory</h1>
+    <p>Sweta Vikram</p>
+  </header>
+
+  <main class="layout">
+    <!-- Left: two mugs of chai. They empty as you read; the second one follows a second behind. -->
+    <div class="visual" id="visual">
+      <div class="cups">
+        <svg viewBox="0 0 400 300" aria-hidden="true">
+          <defs>
+            <!-- the inside of each mug (the chai is cut to this shape) -->
+            <clipPath id="inside1"><path d="M 50 80 V 226 Q 50 240 64 240 H 146 Q 160 240 160 226 V 80 Z"/></clipPath>
+            <clipPath id="inside2"><path d="M 215 80 V 226 Q 215 240 229 240 H 311 Q 325 240 325 226 V 80 Z"/></clipPath>
+          </defs>
+
+          <!-- Mug 1 -->
+          <rect class="chai" id="chai1" x="40" y="80" width="130" height="170" clip-path="url(#inside1)"/>
+          <path class="mug-line" d="M 50 80 V 226 Q 50 240 64 240 H 146 Q 160 240 160 226 V 80"/>
+          <path class="mug-line" d="M 50 112 C 14 112 14 182 50 182"/>   <!-- handle on the left -->
+
+          <!-- Mug 2 -->
+          <rect class="chai" id="chai2" x="205" y="80" width="130" height="170" clip-path="url(#inside2)"/>
+          <path class="mug-line" d="M 215 80 V 226 Q 215 240 229 240 H 311 Q 325 240 325 226 V 80"/>
+          <path class="mug-line" d="M 325 112 C 361 112 361 182 325 182"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Right: the paragraphs -->
+    <article class="text" id="text">
+      <p>If you knew me, you would know my middle name could have been chai. So much so that at one of the Ayurvedic hospitals in India, where I did my internship, my peers had a dance named in my honor called the “Chai-dance.” After working 14 hours in the hospital and 8 hours all night for my US commitments for more than three weeks in a row, chai got me through those long days and nights.</p>
+      <p>Chai – or milk tea brewed the Indian way – is sacred for most Indians as it’s a metaphor for family and memories. A cup of chai has been the backdrop to conversations big and small—life advice from elders, stories of migration, or whispered family secrets.</p>
+      <p>Even if you don’t drink chai, you know why it’s a beverage that’s a secret ingredient in stories, traditions, travels, celebrations, mourning, and quintessential when you are asking for directions. The chai-waala ki dukaan (a corner store that specializes in serving hot tea) is a landmark in every city in India. </p>
+      <p>Making chai is a ritual of remembrance, connection, and healing. Even at home, the crackling of choti elaichi (green cardamom pods), the sharp smell of fresh grated ginger, steam rising as milk boils over, and the argument over how much of the tea leaves should be added feels like a ritual. Every family has its unique twist on spices (some add cloves, others cinnamon, or black cardamom pods), recipes, and a hierarchy of which ingredient goes first. You might have even witnessed an intergenerational kitchen moment—when you have watched a parent or grandparent make their special chai, as chai isn’t one-size-fits-all.</p>
+      <p>The household helpers get their chai break and gossip about their employers over this beverage, which offers that moment of grounding amidst all the chaos. Offering chai is an act of love and hospitality in Indian homes and communities—every person who enters the house is offered a cup of chai. Growing up, I saw owners of clothing as well as jewelry stores in India serving chai to their customers. </p>
+      <p>I remember sitting on the terrace of my husband’s paternal ancestral home with his Dadi, his grandmother. She was an amazing woman, but we didn’t have much in common. However, I would often sit on the terrace with her and sip several cups of tulsi chai on crisp, foggy January mornings when we visited her in India. In those moments, it felt like a language of love that transcended words. </p>
+      <p>Even as a young girl, my mother brought me with her on these shopping escapades, which I loathed since retail therapy isn’t my idea of having fun. But I loved the chai-sipping in these moments because chai is more than a drink—it’s a way to stay tethered to roots, tradition, and culture while adapting to new times. The shopping was often for new brides in the family, and it became a portal to joy and connection.</p>
+      <p>I also think of chai as a confidante—it was present in hard times. Be it after a loss, during exams, or through transitions—making it a comfort drink as much as a cultural one. 
+      <p>Chai has been my comfort in grief. I still remember sipping on a cup of chai after cremating my father, and then standing outside the ICU, not knowing that was the last time I would see my father-in-law, while at the same time planning all that had to be done for my father’s Chautha (memorial service) and my mother’s 9th death anniversary puja. I found strength at the tea stall by the road outside the hospital.</p>
+      <p>Chai, in my family, has always been more than boiled leaves and milk. It’s an inheritance, passed down like jewelry or old photographs. After we got married, I bonded with my mother-in-law over our shared love of “masala chai” rituals in the mornings.</p>
+      <p>When I moved to NYC, chai became my anchor. The process was unhurried — a rare pause in a world that moves too fast. In a city where I felt anonymous, where even grocery stores smelled foreign, I’d wake up and boil water with crushed ginger, green cardamom, and tea leaves, and suddenly my kitchen wasn’t just mine — it was an extension of every kitchen I’d ever known. </p>
+      <p>Chai has been our universal language. After my mother passed away suddenly in her early 60s, chai became the beverage of bonding and healing for my father and me. His evenings, my crack-of-dawn mornings … for almost nine years, we had a daily ritual to sip a cup of memories, moments, and mother’s stories in the form of chai. But then, after my father passed away, chai no longer held the same taste or priority in my life. </p>
+      <p>After my father’s passing, I remember sitting at the dining table, clutching a cup I barely tasted, the heat against my palms grounding me when everything else felt untethered. But for months afterward, I couldn’t bring myself to make “Masala chai.” It was either a tea bag or instant chai. The ritual felt hollow, the kitchen too quiet without his voice on the other side of the phone or the familiar rhythm of our shared conversations over chai. </p>
+      <p>It felt unthinkable to keep drinking chai when the person who had introduced me to this sacred beverage and shared the most cups with me was gone. The cardamom didn’t smell the same, the ginger tasted too sharp, and every sip reminded me of conversations I’d never have again. It was as if the chai had lost its sweetness, its meaning steeped in a grief I wasn’t ready to face.</p>
+      <p>When I decided to give up my morning chai. I didn’t miss it. My life philosophy is to constantly ask this one question, “Does it nourish me?” Chai no longer did. I had no caffeine withdrawal. But I felt a sense of emptiness. So much of life feels unfamiliar now as I refer to so many loved ones in the past tense. Chai had always been about connection — and without my father, it felt like an empty ritual, a ghost of what it used to be.</p>
+
+    </article>
+  </main>
+
+  <a class="home" href="../index.html">← Back to the clock</a>
+
+  <script>
+    /* ============================================================
+       CHAI SETTINGS
+       ============================================================ */
+    const DELAY_MS = 1000;        // how far behind the second glass is (1000 = one second)
+    const LEFT_AT_END = 0.04;     // a little chai left at the bottom when you finish (0 = empty)
+    const SMOOTH = 0.12;          // how gently the level moves (smaller = slower, smoother)
+
+    // Where the "reading line" sits, as a share of the screen below the title box
+    // (0.35 = a bit above the middle, like Spotify lyrics)
+    const READING_LINE = 0.35;
+
+    /* ---------- The chai levels ---------- */
+    // Inside of each mug, in the drawing's units (a little below the rim when full)
+    const TOP = 92, BOTTOM = 240;
+    const glasses = [
+      { chai: document.getElementById("chai1"), shown: 1 },
+      { chai: document.getElementById("chai2"), shown: 1 },
+    ];
+
+    // How full the glass should be: full at the top of the page, nearly empty at the end
+    function readingLevel() {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      return 1 - progress * (1 - LEFT_AT_END);
+    }
+
+    // Remember recent levels so the second glass can show the level from a second ago
+    const history = [];
+
+    function setLevel(g, level) {
+      const y = BOTTOM - level * (BOTTOM - TOP);
+      g.chai.setAttribute("y", y);
+    }
+
+    function pour(now) {
+      const target1 = readingLevel();
+      history.push({ t: now, level: target1 });
+      while (history.length > 2 && history[1].t <= now - DELAY_MS) history.shift();
+      const target2 = history[0].t <= now - DELAY_MS ? history[0].level : 1;
+
+      [target1, target2].forEach((target, i) => {
+        const g = glasses[i];
+        g.shown += (target - g.shown) * SMOOTH;
+        setLevel(g, g.shown);
+      });
+      requestAnimationFrame(pour);
+    }
+    requestAnimationFrame(pour);
+
+    /* ---------- Highlight the paragraph being read ---------- */
+    const paras = [...document.querySelectorAll("#text p")];
+    let current = -1;
+
+    function headerHeight() {
+      return document.querySelector(".top").getBoundingClientRect().bottom;
+    }
+    function readingLine() {
+      const top = window.innerWidth <= 760
+        ? document.getElementById("visual").getBoundingClientRect().bottom   // phones: below the mugs
+        : headerHeight();
+      return top + (window.innerHeight - top) * READING_LINE;
+    }
+
+    function update() {
+      const line = readingLine();
+      // The current paragraph is the last one whose top has passed the reading line
+      let idx = 0;
+      paras.forEach((p, i) => {
+        if (p.getBoundingClientRect().top <= line) idx = i;
+      });
+      if (idx === current) return;
+      current = idx;
+
+      paras.forEach((p, i) => {
+        p.classList.toggle("past", i < idx);
+        p.classList.toggle("current", i === idx);
+      });
+
+    }
+
+    // Tap a paragraph to bring it to the reading line (like tapping a lyric)
+    paras.forEach(p => {
+      p.addEventListener("click", () => {
+        const y = window.scrollY + p.getBoundingClientRect().top - readingLine() + 2;
+        window.scrollTo({ top: y, behavior: "smooth" });
+      });
+    });
+
+    let ticking = false;
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        requestAnimationFrame(() => { update(); ticking = false; });
+        ticking = true;
+      }
+    }, { passive: true });
+    window.addEventListener("resize", () => { current = -1; update(); });
+    update();
+  </script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Napkin Notes — Brushstrokes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://use.typekit.net/uui4hjj.css">
+  <style>
+    /* ============================================================
+       COLORS — neutral tones
+       ============================================================ */
+    :root {
+      --bg: #f2ede4;                         /* warm off-white page */
+      --current: #2b2520;                    /* the paragraph being read: deep brown-black */
+      --upcoming: rgba(43, 37, 32, 0.30);    /* not read yet: soft taupe */
+      --past: rgba(43, 37, 32, 0.16);        /* already read: faintest */
+      --header-bg: rgba(242, 237, 228, 0.88);
+      --line: rgba(43, 37, 32, 0.18);
+      --header-h: 110px;                     /* height of the sticky title box */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Instrument Serif", serif;
+      color: var(--current);
+      background: var(--bg);                 /* plain, no dots */
+      min-height: 100vh;
+    }
+
+    /* ---------- Sticky title box (top) ---------- */
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: var(--header-h);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--header-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+.top h1 {
+  font-family: "chikoria", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(1.8rem, 4.5vw, 3rem);
+  line-height: 1.05;
+}
+    .top p {
+      font-style: normal;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      opacity: 0.85;
+      margin-top: 0.2rem;
+    }
+
+    /* ---------- Two columns ---------- */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(1.5rem, 4vw, 4rem);
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+    }
+
+    /* Left: stays put while you scroll */
+    .visual {
+      position: sticky;
+      top: calc(var(--header-h) + 2rem);
+      height: calc(100vh - var(--header-h) - 8rem);   /* leaves room for the back button */
+      margin-top: 2rem;
+    }
+
+    /* ---------- The napkin (your image, with the note on top) ---------- */
+    .napkin-wrap {
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;            /* napkin sits at the top of the left side */
+    }
+    .napkin {
+      position: relative;
+      max-width: 100%;
+      max-height: 100%;
+      opacity: 0;
+      animation: napkin-in 0.9s ease 0.2s forwards;
+    }
+    .napkin img {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100vh - var(--header-h) - 8rem);
+      width: auto;
+      height: auto;
+    }
+    /* If the image can't be found, show a plain square so the note still shows */
+    .napkin.no-image {
+      width: min(100%, 480px);
+      aspect-ratio: 1 / 1;
+      background: #fbf9f4;
+      box-shadow: 0 14px 34px rgba(60, 50, 40, 0.14);
+    }
+    .napkin.no-image img { display: none; }
+
+    /* The note: where it sits on the napkin.
+       Change these four numbers to fit the writing area of your image. */
+    .note {
+      position: absolute;
+      top: 18%;
+      bottom: 18%;
+      left: 16%;
+      right: 16%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Caveat", cursive;
+      font-weight: 400;
+      color: --current;                      /* pen ink */
+      font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+      line-height: 1.15;
+      text-align: center;
+      transform: rotate(-1.5deg);
+    }
+    @keyframes napkin-in {
+      from { opacity: 0; transform: translateY(-14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    /* Right: the paragraphs */
+    .text {
+      padding-top: 3vh;       /* lets the first paragraph reach the reading line */
+      padding-bottom: 55vh;    /* lets the last paragraph reach it too */
+    }
+    .text p {
+      font-size: clamp(1.15rem, 1.9vw, 1.65rem);
+      line-height: 1.3;
+      margin-bottom: 1.6em;
+      color: var(--upcoming);
+      cursor: pointer;
+      transition: color 0.5s ease;
+    }
+    .text p.past    { color: var(--past); }
+    .text p.current { color: var(--current); }
+
+    /* ---------- Back to the clock (bottom left) ---------- */
+    .home {
+      position: fixed;
+      left: 18px;
+      bottom: 16px;
+      z-index: 10;
+      color: var(--current);
+      text-decoration: none;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.5rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(242, 237, 228, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.3s;
+    }
+    .home:hover { background: #e6dfd3; }
+
+    /* ---------- Phones: image on top, text underneath ---------- */
+    @media (max-width: 760px) {
+      :root { --header-h: 84px; }
+      .layout { grid-template-columns: 1fr; gap: 0; }
+      .visual {
+        top: var(--header-h);
+        height: 38vh;
+        margin-top: 0;
+        z-index: 5;
+        padding: 0.8rem 0;
+        background: linear-gradient(var(--bg) 85%, transparent);
+      }
+      .napkin img { max-height: calc(38vh - 1.6rem); }
+      .napkin.no-image { width: auto; height: calc(38vh - 1.6rem); }
+      .note { font-size: clamp(1.1rem, 5vw, 1.6rem); }
+      .text { padding-top: 6vh; padding-bottom: 50vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top">
+    <h1>Napkin Notes</h1>
+    <p>Ashley Monfort</p>
+  </header>
+
+  <main class="layout">
+    <!-- Left: the napkin. The note on it is picked at random from NOTES below. -->
+    <div class="visual" id="visual">
+      <div class="napkin-wrap">
+        <div class="napkin" id="napkin">
+          <img src="../images/napkin.png" alt="A paper napkin"
+               onerror="this.parentElement.classList.add('no-image')">
+          <p class="note" id="note"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: the paragraphs -->
+    <article class="text" id="text">
+      <p data-img="1">Garth Callaghan has written his daughter a note everyday to go in her lunch. The simple act of love has inspired parents around the world.
+The Callaghan family can't believe they're getting all this attention for something they've been doing for years. He says it only takes 15 minutes to pack his daughter's lunch. Counting since kindergarten, that's about 1,600 meals. Each time, he tried to make it special.
+        </p>
+      <p>"Sometimes it was a cookie, or sometimes it was a piece of candy," said Callaghan, but most of the time, there was a note, written on a white napkin. "They said things like, 'I love you,' 'Have a great day,' 'Be a good friend."
+        </p>
+      <p>"It's really important. It's nice to know he's thinking about me," said his daughter Emma Callaghan, now 14 years old. "It's nice to have a piece of him with me at school."
+        </p>
+      <p>As Emma got older, the notes became more personal and creative, including quotes and codes.  Then Emma went to sixth grade.
+        </p>
+      <p data-img="2">"That was the first time I was diagnosed with cancer," said Garth.
+        </p>
+      <p data-img="3">And the notes took a deeper meaning.
+        </p>
+      <p data-img="3">"They could, in fact, be something that Emma would have that would be tangible, that she could hold onto in the event that things didn't work out well," said Garth.
+        </p>
+        <p data-img="3">Diagnosed with kidney cancer, Garth opted for surgery. He also noticed that Emma started ripping the quotes from the napkins and keeping them in a composition book. She says it was a way to keep a piece of her dad with her. The recovery went well, until one year later.
+        </p>
+      <p data-img="3">"In August of 2012, I was diagnosed with prostate cancer," he said.
+        </p>
+      <p>Doctors say it's slow-growing, but he must live with it and get it checked regularly. Then, a third blow just last year, kidney cancer again.
+        </p>
+      <p>"[The doctor] looked at me and he said, 'Mr. Callaghan, you are going to die from this," said Garth.
+        </p> 
+      <p data-img="4">Then the sobering statistic: a patient with his health history has a ten percent survival rate of five years, which means there is a chance he may not see Emma graduate high school. It's a tough conversation for any family.
+        </p>
+      <p data-img="4">"I don't remember the actual conversation, but I know it started, 'I'm not going to die from this,'" Emma said.
+        </p>
+      <p data-img="4">Garth says he's determined to beat the odds, but he did calculate this: 826 school days until his daughter's graduation, so he made this promise.
+        </p>
+      <p data-img="4">"To write out 826 napkin notes ahead of time, so in the event that I wouldn't be around to hand them off to her in her lunch, they would still be available," said Garth.
+        </p>
+      <p data-img="4">It took a month, but he made it happen. In each note, he hopes Emma will hear his voice.
+Garth say he has no symptoms from the cancer and he's not suffering, but the story of his promise has now become an inspiration to parents around the world. The family even made a trip to New York and appeared on several morning shows, inspiring others with this simple act.
+        </p>
+      <p data-img="4">"I won't be satisfied until every parent is writing a note to their child somehow, some way," said Garth.
+        </p>
+
+      <p data-img="4">It's a bond he wants other families to know. Recently, it all came full circle when this note came from his daughter, written on a paper towel:
+        </p>
+      <p data-img="4">"If all my friends really did jump off a cliff, it's because it was my idea. Your daughter is a leader not a follower. PS I think you used all the napkins."
+        </p>
+      <p data-img="4">Garth says he plans on presenting Emma with all 826 notes on her high school graduation day. He also promised he won't embarrass her.
+        </p>
+    </article>
+  </main>
+
+  <a class="home" href="../index.html">← Back to the clock</a>
+
+  <script>
+    const NOTES = [
+      "You are braver than you think.",
+      "Be kind today. Start with yourself.",
+      "Mistakes mean you're trying.",
+      "I'm proud of you, no matter what.",
+      "Eat your lunch. Then go be amazing.",
+      "Today is a fresh page.",
+      "Ask a question nobody else will.",
+      "You make the people around you better.",
+      "It's okay to be new at something.",
+      "Find someone sitting alone and say hi.",
+      "Big things start as small tries.",
+      "You are loved more than you know.",
+    ];
+
+    // Where the "reading line" sits, as a share of the screen below the title box
+    // (0.35 = a bit above the middle, like Spotify lyrics)
+    const READING_LINE = 0.35;
+
+    /* ---------- Write a random note on the napkin ---------- */
+    (function pickNote() {
+      const MEMORY = "brushstrokes-last-note";
+      let last = -1;
+      try { last = Number(localStorage.getItem(MEMORY)); } catch {}
+      let i;
+      do { i = Math.floor(Math.random() * NOTES.length); }
+      while (NOTES.length > 1 && i === last);
+      try { localStorage.setItem(MEMORY, i); } catch {}
+
+      const note = document.getElementById("note");
+      note.textContent = NOTES[i];
+    })();
+
+
+    /* ---------- Highlight the paragraph being read ---------- */
+    const paras = [...document.querySelectorAll("#text p")];
+    let current = -1;
+
+    function headerHeight() {
+      return document.querySelector(".top").getBoundingClientRect().bottom;
+    }
+    function readingLine() {
+      const top = window.innerWidth <= 760
+        ? document.getElementById("visual").getBoundingClientRect().bottom   // phones: below the napkin
+        : headerHeight();
+      return top + (window.innerHeight - top) * READING_LINE;
+    }
+
+    function update() {
+      const line = readingLine();
+      // The current paragraph is the last one whose top has passed the reading line
+      let idx = 0;
+      paras.forEach((p, i) => {
+        if (p.getBoundingClientRect().top <= line) idx = i;
+      });
+      if (idx === current) return;
+      current = idx;
+
+      paras.forEach((p, i) => {
+        p.classList.toggle("past", i < idx);
+        p.classList.toggle("current", i === idx);
+      });
+
+    }
+
+    // Tap a paragraph to bring it to the reading line (like tapping a lyric)
+    paras.forEach(p => {
+      p.addEventListener("click", () => {
+        const y = window.scrollY + p.getBoundingClientRect().top - readingLine() + 2;
+        window.scrollTo({ top: y, behavior: "smooth" });
+      });
+    });
+
+    let ticking = false;
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        requestAnimationFrame(() => { update(); ticking = false; });
+        ticking = true;
+      }
+    }, { passive: true });
+    window.addEventListener("resize", () => { current = -1; update(); });
+    update();
+  </script>
+</body>
+</html>

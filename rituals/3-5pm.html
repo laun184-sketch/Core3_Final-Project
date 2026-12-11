@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kumon's Origin — Brushstrokes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://use.typekit.net/uui4hjj.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    /* ============================================================
+       COLORS — neutral tones
+       ============================================================ */
+    :root {
+        --kumon-blue: #0068B7;
+      --bg: #f2ede4;                         /* warm off-white page */
+      --current: #2b2520;                    /* the paragraph being read: deep brown-black */
+      --upcoming: rgba(43, 37, 32, 0.30);    /* not read yet: soft taupe */
+      --past: rgba(43, 37, 32, 0.16);        /* already read: faintest */
+      --header-bg: rgba(242, 237, 228, 0.88);
+      --line: rgba(43, 37, 32, 0.18);
+      --header-h: 110px;                     /* height of the sticky title box */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Instrument Serif", serif;
+      color: var(--current);
+      background: var(--bg);                 /* plain, no dots */
+      min-height: 100vh;
+    }
+
+    /* ---------- Sticky title box (top) ---------- */
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: var(--header-h);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--header-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+.top h1 {
+  font-family: "chikoria", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(1.8rem, 4.5vw, 3rem);
+  line-height: 1.05;
+}
+    .top p {
+      font-style: normal;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      opacity: 0.85;
+      margin-top: 0.2rem;
+    }
+
+    /* ---------- Two columns ---------- */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(1.5rem, 4vw, 4rem);
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+    }
+
+    /* Left: stays put while you scroll */
+    .visual {
+      position: sticky;
+      top: calc(var(--header-h) + 2rem);
+      height: calc(100vh - var(--header-h) - 8rem);   /* leaves room for the back button */
+      margin-top: 2rem;
+    }
+
+    /* ---------- The worksheet ---------- */
+/* Worksheet text in Kumon blue */
+.sheet,
+.row input,
+.done { color: var(--kumon-blue); }
+
+.sheet-head { border-bottom-color: var(--kumon-blue); }
+.row input { border-bottom-color: var(--kumon-blue); }
+.done button { background: var(--kumon-blue); color: #fff; }
+
+    .sheet-wrap {
+      height: 100%;
+      display: flex;
+      justify-content: left;
+      align-items: flex-start;            /* worksheet sits at the top of the left side */
+    }
+    .sheet {
+      width: min(100%, 460px);
+      max-height: 100%;
+      overflow: hidden;
+      background: #fbf9f4;
+      padding: 1.1rem 1.6rem 1.6rem;
+      opacity: 0;
+      animation: sheet-in 0.8s ease 0.2s forwards;
+    border: 1px solid var(--kumon-blue);
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding-bottom: 0.7rem;
+      margin-bottom: 0.6rem;
+      border-bottom: 1px solid var(--kumon-blue);
+    }
+    .score { font-variant-numeric: tabular-nums; }
+
+    /* One equation per row */
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      height: 5.4rem;
+      font-size: clamp(3rem, 4vw, 3.7rem);
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      transition: opacity 0.5s ease, height 0.5s ease 0.35s, transform 0.5s ease, border-color 0.5s;
+    }
+    .row .eq-text {
+      min-width: 7ch;                     /* lines up every "=" */
+      text-align: right;
+    }
+
+    .row input {
+      width: 3.2ch;
+      font: inherit;
+      color: var(--kumon-blue);
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid var(--kumon-blue);
+      text-align: center;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+    .row input::-webkit-outer-spin-button,
+    .row input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .row input:focus { border-bottom-width: 2.5px; }
+
+    /* Correct: the equation fades away and the row closes up */
+    .row.solved {
+      opacity: 0;
+      height: 0;
+      transform: translateX(12px);
+      border-color: transparent;
+      pointer-events: none;
+    }
+    /* Wrong (once the answer is long enough): a small shake */
+    .row.wrong input { animation: shake 0.35s; border-bottom-color: #a5523f; }
+
+    .done {
+      display: none;
+      text-align: center;
+      padding: 1.6rem 0 0.4rem;
+      font-size: clamp(1.4rem, 2.4vw, 2rem);
+    }
+    .sheet.complete .done { display: block; }
+    .done button {
+      display: block;
+      margin: 1rem auto 0;
+      font: 0.85rem "Instrument Serif", serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--bg);
+      background: var(--current);
+      border: none;
+      padding: 0.6rem 1.1rem;
+      cursor: pointer;
+    }
+
+    @keyframes sheet-in {
+      from { opacity: 0; transform: translateY(-14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    /* Right: the paragraphs */
+    .text {
+      padding-top: 3vh;       /* lets the first paragraph reach the reading line */
+      padding-bottom: 55vh;    /* lets the last paragraph reach it too */
+    }
+    .text p {
+      font-size: clamp(1.15rem, 1.9vw, 1.65rem);
+      line-height: 1.3;
+      margin-bottom: 1.6em;
+      color: var(--upcoming);
+      cursor: pointer;
+      transition: color 0.5s ease;
+    }
+    .text p.past    { color: var(--past); }
+    .text p.current { color: var(--current); }
+
+    /* ---------- Back to the clock (bottom left) ---------- */
+    .home {
+      position: fixed;
+      left: 18px;
+      bottom: 16px;
+      z-index: 10;
+      color: var(--current);
+      text-decoration: none;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.5rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(242, 237, 228, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.3s;
+    }
+    .home:hover { background: #e6dfd3; }
+
+    /* ---------- Phones: image on top, text underneath ---------- */
+    @media (max-width: 760px) {
+      :root { --header-h: 84px; }
+      .layout { grid-template-columns: 1fr; gap: 0; }
+      .visual {
+        top: var(--header-h);
+        height: 40vh;
+        margin-top: 0;
+        z-index: 5;
+        padding: 0.8rem 0;
+        background: linear-gradient(var(--bg) 85%, transparent);
+      }
+      .sheet { padding: 0.7rem 1.1rem 0.9rem; }
+      .sheet-head { font-size: 0.7rem; padding-bottom: 0.4rem; margin-bottom: 0.2rem; }
+      .row { height: 2.6rem; font-size: 1.45rem; }
+      .done { padding-top: 0.8rem; font-size: 1.3rem; }
+      .text { padding-top: 6vh; padding-bottom: 50vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top">
+    <h1>Kumon's Origin</h1>
+    <p>Kumon Website</p>
+  </header>
+
+  <main class="layout">
+    <!-- Left: the worksheet. New equations are made each time the page loads. -->
+    <div class="visual" id="visual">
+      <div class="sheet-wrap">
+        <div class="sheet" id="sheet">
+          <div class="sheet-head">
+            <span>Worksheet</span>
+            <span class="score" id="score">0 / 5</span>
+          </div>
+          <div id="rows"></div>
+          <div class="done">
+            Well done.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: the paragraphs -->
+    <article class="text" id="text">
+      <p>One father’s love for his son gave birth to the Kumon Method of learning. It all began in 1954 when a young boy’s mother found a math test in his pocket. That boy’s name was Takeshi Kumon, and he was in his second year of elementary school. Seeing that his test results were not as good as they usually were, his mother consulted her husband about what to do. Her husband was Toru Kumon, a high school math teacher at the time. To address his wife’s concern, Toru then began making math worksheets for his son, Takeshi.
+        </p>
+      <p>Toru Kumon believed that the work of an educator is to foster a mindset for self-learning in children. So he went through much trial and error when creating learning materials for his son so Takeshi would be able to work comfortably with the materials each day and to steadily develop his skills. Based on his experience as a high school teacher, Toru Kumon knew that many high school students had problems with their math studies because of insufficient calculation skills. Therefore, he focused on developing Takeshi’s calculation skills, and created materials that made it possible for his son to learn independently. Through his own educational experiences, Toru Kumon knew that students could only gain genuine academic ability by making progress on their own.
+        </p>
+      <p>Toru Kumon wrote out calculation problems on loose-leaf paper for Takeshi, and the materials that he created from 1955 became the prototype for today’s Kumon Worksheets. Takeshi quickly developed his ability through studying the materials created by his father for half an hour every day. As a result, he was able to reach the level of differential and integral calculus when he was just a few months into the sixth grade. 
+        </p>
+      <p>Following his success with Takeshi, Toru Kumon invited some children from the neighborhood to come and study at his home, and instructed them in a similar way to how he had instructed Takeshi. All of them greatly improved their academic ability. Seeing this, Toru Kumon wished to develop the potential of as many children as possible with his learning method. In 1958, therefore, he decided to establish an office in Osaka and open more Math Centers. From that year the number of Kumon Students began to increase steadily. With reaching high school level material through self-learning as the goal, Toru Kumon’s aim was to develop the ability of students to the maximum by enabling them to study at a level appropriate for each individual.
+        </p>
+      <p>Children have an inherent potential to grow. Through their practice of reading, writing, and calculation, students develop the confidence to learn on their own.
+        </p>
+    </article>
+
+  </main>
+
+  <a class="home" href="../index.html">← Back to the clock</a>
+
+  <script>
+    /* ============================================================
+       WORKSHEET SETTINGS
+       ============================================================ */
+    const HOW_MANY = 5;                 // equations per worksheet
+    const KINDS = ["+", "−", "×"];      // remove any you don't want, e.g. ["+", "−"]
+
+    // Where the "reading line" sits, as a share of the screen below the title box
+    // (0.35 = a bit above the middle, like Spotify lyrics)
+    const READING_LINE = 0.35;
+
+    /* ---------- Make a worksheet of random equations ---------- */
+    const rand = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+
+    function makeEquation() {
+      const kind = KINDS[rand(0, KINDS.length - 1)];
+      let a, b, answer;
+      if (kind === "+") { a = rand(1, 12); b = rand(1, 12); answer = a + b; }
+      if (kind === "−") { a = rand(2, 18); b = rand(1, a - 1); answer = a - b; }   // never below 0
+      if (kind === "×") { a = rand(2, 9);  b = rand(2, 5);  answer = a * b; }
+      return { text: `${a} ${kind} ${b}`, answer };
+    }
+
+    const rowsBox = document.getElementById("rows");
+    const sheet = document.getElementById("sheet");
+    const score = document.getElementById("score");
+    let solved = 0;
+
+// Confetti bursting out of the worksheet
+function celebrate() {
+  if (!window.confetti) return;              // library didn't load: skip quietly
+  const box = sheet.getBoundingClientRect();
+  const origin = {
+    x: (box.left + box.width / 2) / window.innerWidth,
+    y: (box.top + box.height / 3) / window.innerHeight,
+  };
+  const colors = ["#0068B7", "#7fb2e0", "#2b2520", "#d9c9a8"];   // Kumon blue, light blue, brown, tan
+  confetti({ particleCount: 120, spread: 80, startVelocity: 40, origin, colors,
+             disableForReducedMotion: true });
+  setTimeout(() => confetti({ particleCount: 60, spread: 120, startVelocity: 28, origin, colors,
+             disableForReducedMotion: true }), 250);
+}
+
+    function newWorksheet() {
+      rowsBox.innerHTML = "";
+      sheet.classList.remove("complete");
+      solved = 0;
+      score.textContent = `0 / ${HOW_MANY}`;
+
+      const used = new Set();
+      for (let n = 1; n <= HOW_MANY; n++) {
+        let eq;
+        do { eq = makeEquation(); } while (used.has(eq.text));   // no repeats
+        used.add(eq.text);
+
+        const row = document.createElement("div");
+        row.className = "row";
+row.innerHTML = `<span class="eq-text">${eq.text}</span><span>=</span>`;        const input = document.createElement("input");
+        input.type = "text";
+        input.inputMode = "numeric";
+        input.autocomplete = "off";
+        input.setAttribute("aria-label", `${eq.text} equals`);
+        row.appendChild(input);
+        rowsBox.appendChild(row);
+
+        input.addEventListener("input", () => {
+          input.value = input.value.replace(/[^0-9]/g, "");
+          row.classList.remove("wrong");
+          if (Number(input.value) === eq.answer && input.value !== "") {
+            row.classList.add("solved");
+            solved++;
+            score.textContent = `${solved} / ${HOW_MANY}`;
+            nextBlank(row);
+if (solved === HOW_MANY) setTimeout(() => { sheet.classList.add("complete"); celebrate(); }, 800);          } else if (input.value.length >= String(eq.answer).length) {
+            void row.offsetWidth;          // restart the shake
+            row.classList.add("wrong");
+          }
+        });
+        input.addEventListener("keydown", e => {
+          if (e.key === "Enter") { e.preventDefault(); nextBlank(row); }
+        });
+      }
+    }
+
+    // Move the cursor to the next equation that isn't solved yet
+    function nextBlank(fromRow) {
+      const rows = [...rowsBox.children];
+      const start = rows.indexOf(fromRow);
+      const next = [...rows.slice(start + 1), ...rows.slice(0, start)]
+        .find(r => !r.classList.contains("solved"));
+      if (next) next.querySelector("input").focus({ preventScroll: true });
+    }
+
+    newWorksheet();
+
+    // Typing in the worksheet shouldn't count as clicking a paragraph
+    /* ---------- Highlight the paragraph being read ---------- */
+    const paras = [...document.querySelectorAll("#text p")];
+    let current = -1;
+
+    function headerHeight() {
+      return document.querySelector(".top").getBoundingClientRect().bottom;
+    }
+    function readingLine() {
+      const top = window.innerWidth <= 760
+        ? document.getElementById("visual").getBoundingClientRect().bottom   // phones: below the worksheet
+        : headerHeight();
+      return top + (window.innerHeight - top) * READING_LINE;
+    }
+
+    function update() {
+      const line = readingLine();
+      // The current paragraph is the last one whose top has passed the reading line
+      let idx = 0;
+      paras.forEach((p, i) => {
+        if (p.getBoundingClientRect().top <= line) idx = i;
+      });
+      if (idx === current) return;
+      current = idx;
+
+      paras.forEach((p, i) => {
+        p.classList.toggle("past", i < idx);
+        p.classList.toggle("current", i === idx);
+      });
+
+    }
+
+    // Tap a paragraph to bring it to the reading line (like tapping a lyric)
+    paras.forEach(p => {
+      p.addEventListener("click", () => {
+        const y = window.scrollY + p.getBoundingClientRect().top - readingLine() + 2;
+        window.scrollTo({ top: y, behavior: "smooth" });
+      });
+    });
+
+    let ticking = false;
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        requestAnimationFrame(() => { update(); ticking = false; });
+        ticking = true;
+      }
+    }, { passive: true });
+    window.addEventListener("resize", () => { current = -1; update(); });
+    update();
+  </script>
+</body>
+</html>
